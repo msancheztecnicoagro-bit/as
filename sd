@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor Financiero Personal</title>
+
+    <link href="https://unpkg.com/tabulator-tables@6.3.0/dist/css/tabulator.min.css" rel="stylesheet">
+    
+    <script src="https://unpkg.com/tabulator-tables@6.3.0/dist/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-light: #f4f6f9;
+            --bg-dark: #121212;
+            --card-light: #fff;
+            --card-dark: #1e1e1e;
+            --text-light: #333;
+            --text-dark: #fff;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--bg-light);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: var(--card-light);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,.1);
+            text-align: center;
+            transition: background-color 0.3s;
+        }
+
+        .value {
+            font-size: 1.6rem;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px 14px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #2563eb;
+            color: white;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+
+        #table {
+            background: var(--card-light);
+            border-radius: 8px;
+            overflow: hidden;
+            transition: background-color 0.3s;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .chart-container {
+            background: var(--card-light);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,.1);
+            transition: background-color 0.3s;
+            position: relative;
+            height: 350px;
+        }
+
+        /* --- Modo Oscuro --- */
+        body.dark {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        body.dark .card,
+        body.dark #table,
+        body.dark .chart-container {
+            background: var(--card-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 Gestor Financiero Personal</h1>
+
+        <div class="cards">
+            <div class="card">
+                <div>Balance</div>
+                <div class="value" id="balance">$0</div>
+            </div>
+            <div class="card">
+                <div>Ingresos</div>
+                <div class="value" id="ingresos">$0</div>
+            </div>
+            <div class="card">
+                <div>Gastos</div>
+                <div class="value" id="gastos">$0</div>
+            </div>
+            <div class="card">
+                <div>Ahorro (%)</div>
+                <div class="value" id="ahorro">0%</div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button onclick="agregarFila()">➕ Agregar fila</button>
+            <button onclick="exportarExcel()">📊 Exportar a Excel</button>
+            <button onclick="exportarCSV()">📄 Exportar a CSV</button>
+            <button onclick="toggleDark()">🌙 Modo oscuro</button>
+        </div>
+
+        <div id="table"></div>
+
+        <h2>Resumen Visual</h2>
+        <div class="charts-grid">
+            <div class="chart-container">
+                <canvas id="graficoBarras"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="graficoTorta"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let datos = JSON.parse(localStorage.getItem("gastosExcel")) ||
